@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบสำนวนคดี - สำนักงานชินฉัตร์ทนายความและธุรกิจ</title>
+    <link rel="icon" type="image/png" href="https://img5.pic.in.th/file/secure-sv1/-LOGO.png">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="https://img5.pic.in.th/file/secure-sv1/-LOGO.png">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#4A90E2">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Sarabun', sans-serif;
+        }
+        
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-right: 8px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+        
+        .modal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            max-width: 90%;
+            max-height: 90%;
+            overflow-y: auto;
+        }
+
+        .highlight {
+            background-color: #fef3c7;
+            padding: 1px 2px;
+            border-radius: 2px;
+        }
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #print-section, #print-section * {
+                visibility: visible;
+            }
+            #print-section {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+
+        /* Custom breakpoint for smaller mobile screens (< 480px) */
+        #hamburgerButton { display: none; }
+        @media (max-width: 480px) {
+            #desktopTabs { display: none; }
+            #hamburgerButton { display: block; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="fixed top-4 right-4 z-50">
+        <button onclick="toggleNotifications()" id="notificationBell" class="relative p-2 bg-white rounded-full shadow-lg hover:bg-gray-200 transition-colors">
+            <svg class="h-6 w-6 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+            </svg>
+            <span id="notificationCount" class="absolute -top-1 -right-1 h-5 w-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center border-2 border-white hidden">0</span>
+        </button>
+        
+        <div id="notificationDropdown" class="absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-xl border hidden">
+            <div class="p-3 border-b font-semibold">การแจ้งเตือน</div>
+            <div id="notificationList" class="p-2 max-h-96 overflow-y-auto">
+                <p class="text-gray-500 text-center py-4">ไม่มีการแจ้งเตือนใหม่</p>
+            </div>
+        </div>
+    </div>
+    <div id="sideMenu" class="fixed top-0 left-0 w-56 h-full bg-white shadow-xl z-40 transform -translate-x-full transition-transform duration-300 ease-in-out">
+        <div class="flex justify-between items-center p-4 border-b">
+            <h3 class="font-semibold text-lg text-gray-800">เมนู</h3>
+            <button onclick="closeMenu()" class="text-gray-500 hover:text-gray-800 text-3xl leading-none">&times;</button>
+        </div>
+        <div id="mobileMenuContent" class="p-2 flex flex-col">
+            </div>
+    </div>
+    <div id="menuOverlay" class="fixed top-0 left-0 w-full h-full bg-black bg-opacity-50 z-30 hidden" onclick="closeMenu()"></div>
+
+    <header class="bg-white shadow-sm py-4 md:py-6 no-print">
+        <div class="container mx-auto px-4 text-center">
+            <div class="flex flex-col items-center justify-center space-y-2 md:space-y-4">
+                <img src="https://img5.pic.in.th/file/secure-sv1/-LOGO.png" alt="โลโก้สำนักงาน" class="h-20 w-20 md:h-36 md:w-36 object-contain" onerror="this.onerror=null;this.src='https://placehold.co/144x144/e2e8f0/475569?text=Logo';">
+                <h1 class="text-lg md:text-2xl font-bold text-gray-800 px-2">สำนักงานชินฉัตร์ทนายความและธุรกิจ</h1>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-2 md:px-4 py-4 md:py-8 no-print">
+        <div class="bg-white rounded-lg shadow-md p-3 md:p-6 mb-4 md:mb-8">
+            <div class="flex flex-col lg:flex-row lg:justify-between lg:items-center mb-6 space-y-4 lg:space-y-0">
+                <div class="flex-grow">
+                    <div class="flex justify-between items-center">
+                        <h2 class="text-lg md:text-xl font-semibold text-gray-800">ระบบสำนวนคดี</h2>
+                        <button id="hamburgerButton" onclick="openMenu()" class="p-0 rounded-md bg-gray-200 text-gray-700">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                        </button>
+                    </div>
+                    
+                    <div id="desktopTabs" class="flex flex-wrap gap-2 mt-4">
+                        <button onclick="showCasesList()" id="casesTab" class="px-3 py-2 text-sm md:px-4 md:py-2 md:text-base bg-blue-600 text-white rounded-lg transition-colors">
+                            รายการคดี
+                        </button>
+                        <button onclick="showCalendar()" id="calendarTab" class="px-3 py-2 text-sm md:px-4 md:py-2 md:text-base bg-gray-200 text-gray-700 hover:bg-gray-300 rounded-lg transition-colors">
+                            ปฏิทิน
+                        </button>
+                        <button onclick="showTracking()" id="trackingTab" class="px-3 py-2 text-sm md:px-4 md:py-2 md:text-base bg-gray-200 text-gray-700 hover:bg-gray-300 rounded-lg transition-colors">
+                            ตรวจผลหมาย
+                        </button>
+                        <button onclick="showEFiling()" id="efilingTab" class="px-2 py-2 text-xs md:px-4 md:py-2 md:text-base bg-gray-200 text-gray-700 hover:bg-gray-300 rounded-lg transition-colors">
+                            EFiling
+                        </button>
+                        <button onclick="showLawCode()" id="lawCodeTab" class="px-3 py-2 text-sm md:px-4 md:py-2 md:text-base bg-gray-200 text-gray-700 hover:bg-gray-300 rounded-lg transition-colors">
+                            ประมวลกฎหมาย
+                        </button>
+                        <button onclick="showSupremeCourt()" id="supremeCourtTab" class="px-3 py-2 text-sm md:px-4 md:py-2 md:text-base bg-gray-200 text-gray-700 hover:bg-gray-300 rounded-lg transition-colors">
+                            ค้นหาฎีกา
+                        </button>
+                         <button onclick="showCourtForms()" id="courtFormsTab" class="px-3 py-2 text-sm md:px-4 md:py-2 md:text-base bg-gray-200 text-gray-700 hover:bg-gray-300 rounded-lg transition-colors">
+                            แบบฟอร์มศาล
+                        </button>
+                        <button onclick="showDeliveryFee()" id="deliveryFeeTab" class="px-3 py-2 text-sm md:px-4 md:py-2 md:text-base bg-gray-200 text-gray-700 hover:bg-gray-300 rounded-lg transition-colors">
+                            อัตราค่านำหมาย
+                        </button>
+                        <button onclick="showDueDateCalculator()" id="dueDateTab" class="px-3 py-2 text-sm md:px-4 md:py-2 md:text-base bg-gray-200 text-gray-700 hover:bg-gray-300 rounded-lg transition-colors">
+                            คำนวณวันครบกำหนด
+                        </button>
+                        <button onclick="showInterestCalculator()" id="interestTab" class="px-3 py-2 text-sm md:px-4 md:py-2 md:text-base bg-gray-200 text-gray-700 hover:bg-gray-300 rounded-lg transition-colors">
+                            คำนวณดอกเบี้ย
+                        </button>
+                    </div>
+                </div>
+                <button onclick="showAddForm()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors text-sm md:text-base w-full lg:w-auto flex-shrink-0 lg:ml-6">
+                    เพิ่มคดีใหม่
+                </button>
+            </div>
+            
+            <div id="searchContainer" class="mb-6">
+                <div class="flex flex-col md:flex-row gap-4 md:items-center">
+                    <div class="w-full flex-grow">
+                        <div class="relative">
+                            <input 
+                                type="text" 
+                                id="searchInput" 
+                                placeholder="ค้นหาคดี... (เลขคดี, ชื่อศาล, โจทก์, จำเลย, เรื่อง หรือข้อมูลอื่นๆ)" 
+                                class="w-full px-4 py-3 pl-12 pr-12 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm md:text-base"
+                                oninput="searchCases()"
+                            >
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <svg class="h-4 w-4 md:h-5 md:w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                </svg>
+                            </div>
+                            <button 
+                                id="clearSearch" 
+                                onclick="clearSearch()" 
+                                class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 hidden"
+                            >
+                                <svg class="h-4 w-4 md:h-5 md:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="flex w-full gap-4 md:contents">
+                        <div class="w-1/3 md:w-auto md:flex-shrink-0">
+                             <button id="micButton" onclick="startSpeechRecognition()" class="p-3 bg-gray-200 hover:bg-gray-300 text-gray-600 rounded-lg transition-colors h-full flex items-center justify-center w-full">
+                                <svg id="micIcon" class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 0 0 6-6v-1.5m-6 7.5a6 6 0 0 1-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 0 1-3-3V4.5a3 3 0 0 1 6 0v8.25a3 3 0 0 1-3 3Z" />
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="w-2/3 md:w-1/4">
+                            <select id="lawyerFilter" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm md:text-base h-full" onchange="searchCases()">
+                                <option value="all">ทนายทั้งหมด</option>
+                                </select>
+                        </div>
+                    </div>
+                </div>
+                <div id="searchResults" class="mt-2 text-xs md:text-sm text-gray-600 hidden">
+                    </div>
+            </div>
+
+            <div id="caseStatusSummary" class="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                </div>
+
+            <div id="loadingState" class="text-center py-8">
+                <div class="loading-spinner mx-auto mb-4"></div>
+                <p class="text-gray-600">กำลังโหลดข้อมูลคดี...</p>
+            </div>
+
+            <div id="casesList" class="space-y-4 hidden">
+                </div>
+
+            <div id="calendarView" class="hidden">
+                <div class="flex flex-col sm:flex-row justify-between items-center mb-6 space-y-4 sm:space-y-0">
+                    <button onclick="previousMonth()" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-3 py-2 text-sm md:px-4 md:py-2 md:text-base rounded-lg transition-colors w-full sm:w-auto">
+                        ← เดือนก่อน
+                    </button>
+                    <h3 id="calendarTitle" class="text-lg md:text-xl font-semibold text-gray-800 text-center"></h3>
+                    <button onclick="nextMonth()" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-3 py-2 text-sm md:px-4 md:py-2 md:text-base rounded-lg transition-colors w-full sm:w-auto">
+                        เดือนถัดไป →
+                    </button>
+                </div>
+                
+                <div class="bg-white border border-gray-200 rounded-lg overflow-hidden overflow-x-auto">
+                    <div class="grid grid-cols-7 bg-gray-50 min-w-full">
+                        <div class="p-2 md:p-3 text-center font-medium text-gray-700 border-r border-gray-200 text-xs md:text-sm">อาทิตย์</div>
+                        <div class="p-2 md:p-3 text-center font-medium text-gray-700 border-r border-gray-200 text-xs md:text-sm">จันทร์</div>
+                        <div class="p-2 md:p-3 text-center font-medium text-gray-700 border-r border-gray-200 text-xs md:text-sm">อังคาร</div>
+                        <div class="p-2 md:p-3 text-center font-medium text-gray-700 border-r border-gray-200 text-xs md:text-sm">พุธ</div>
+                        <div class="p-2 md:p-3 text-center font-medium text-gray-700 border-r border-gray-200 text-xs md:text-sm">พฤหัสบดี</div>
+                        <div class="p-2 md:p-3 text-center font-medium text-gray-700 border-r border-gray-200 text-xs md:text-sm">ศุกร์</div>
+                        <div class="p-2 md:p-3 text-center font-medium text-gray-700 text-xs md:text-sm">เสาร์</div>
+                    </div>
+                    
+                    <div id="calendarBody" class="grid grid-cols-7 min-w-full">
+                        </div>
+                </div>
+                <div id="dayAppointmentsList" class="mt-6"></div>
+            </div>
+
+            <div id="dueDateView" class="hidden">
+                 <div class="bg-white border border-gray-200 rounded-lg p-6">
+                    <div class="max-w-md mx-auto">
+                        <h3 class="text-2xl font-semibold text-gray-800 mb-2 text-center">คำนวณวันครบกำหนด</h3>
+                        <p class="text-gray-600 mb-6 text-center">ใส่วันเริ่มต้นและจำนวนวันเพื่อคำนวณ</p>
+
+                        <div class="space-y-4">
+                            <div>
+                                <label for="startDate" class="block text-sm font-medium text-gray-700 mb-2">วันเริ่มต้น</label>
+                                <input type="text" id="startDate" placeholder="เช่น 15/1/2568" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label for="daysToAdd" class="block text-sm font-medium text-gray-700 mb-2">จำนวนวัน</label>
+                                <input type="number" id="daysToAdd" placeholder="30" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <button onclick="calculateDueDate()" class="w-full bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-lg text-lg font-medium transition-colors inline-flex items-center justify-center space-x-2">
+                                <span>คำนวณ</span>
+                            </button>
+                        </div>
+                        
+                        <div id="dueDateResult" class="mt-6 text-center hidden p-4 bg-green-50 border border-green-200 rounded-lg">
+                           <p class="text-gray-700">วันครบกำหนดคือ:</p>
+                           <p class="text-2xl font-bold text-green-700" id="resultDate"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+             <div id="interestCalculatorView" class="hidden">
+                <div class="bg-white border border-gray-200 rounded-lg p-6">
+                    <div class="max-w-md mx-auto">
+                        <h3 class="text-2xl font-semibold text-gray-800 mb-2 text-center">คำนวณดอกเบี้ย</h3>
+                        <p class="text-gray-600 mb-6 text-center">กรอกข้อมูลเพื่อคำนวณดอกเบี้ย</p>
+
+                        <div class="space-y-4">
+                            <div>
+                                <label for="principal" class="block text-sm font-medium text-gray-700 mb-2">ต้นเงิน (บาท)</label>
+                                <input type="number" id="principal" placeholder="100000" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label for="interestRate" class="block text-sm font-medium text-gray-700 mb-2">อัตราดอกเบี้ย (% ต่อปี)</label>
+                                <input type="number" id="interestRate" placeholder="7.5" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label for="interestStartDate" class="block text-sm font-medium text-gray-700 mb-2">วันที่เริ่มผิดนัด</label>
+                                <input type="text" id="interestStartDate" placeholder="เช่น 15/1/2567" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label for="interestEndDate" class="block text-sm font-medium text-gray-700 mb-2">วันที่สิ้นสุด</label>
+                                <input type="text" id="interestEndDate" placeholder="เช่น 15/1/2568" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <button onclick="calculateInterest()" class="w-full bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-lg text-lg font-medium transition-colors inline-flex items-center justify-center space-x-2">
+                                <span>คำนวณ</span>
+                            </button>
+                        </div>
+                        
+                        <div id="interestResult" class="mt-6 text-center hidden p-4 bg-green-50 border border-green-200 rounded-lg">
+                           <div class="grid grid-cols-2 gap-4">
+                               <div>
+                                   <p class="text-gray-700">จำนวนเงินดอกเบี้ย:</p>
+                                   <p class="text-2xl font-bold text-green-700" id="interestAmount"></p>
+                               </div>
+                               <div>
+                                   <p class="text-gray-700">ระยะเวลา:</p>
+                                   <p class="text-lg font-bold text-green-700" id="interestDuration"></p>
+                               </div>
+                           </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="trackingView" class="hidden">
+                <div class="bg-white border border-gray-200 rounded-lg overflow-hidden">
+                    <div class="p-6 text-center">
+                        <div class="mb-6">
+                            <h3 class="text-2xl font-semibold text-gray-800 mb-2">ระบบตรวจสอบผลหมาย</h3>
+                            <p class="text-gray-600 mb-6">ตรวจสอบผลหมายและความคืบหน้าของคดีจากศาลยุติธรรม</p>
+                        </div>
+
+                        <div class="space-y-4">
+                            <button 
+                                onclick="openTrackingSystem()" 
+                                class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 rounded-lg text-lg font-medium transition-colors inline-flex items-center space-x-2"
+                            >
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                                </svg>
+                                <span>เข้าสู่ระบบตรวจสอบผลหมาย</span>
+                            </button>
+                            
+                            <p class="text-sm text-gray-500">
+                                จะเปิดในหน้าต่างใหม่ไปยัง: 
+                                <a href="https://cios.coj.go.th/tracking/" target="_blank" class="text-blue-600 hover:text-blue-800 underline">
+                                    cios.coj.go.th/tracking
+                                </a>
+                            </p>
+                        </div>
+                        
+                        <div class="mt-8 p-6 bg-gradient-to-r from-purple-50 to-purple-100 rounded-lg border border-purple-200">
+                            <div class="text-center">
+                                <div class="mb-4">
+                                    <div class="text-4xl mb-3">🌐</div>
+                                    <h4 class="text-xl font-semibold text-gray-800 mb-2">รวมเว็บไซต์ศาลยุติธรรม</h4>
+                                    <div class="text-gray-600 text-sm mb-4 space-y-1">
+                                        <p>• ช่วยค้นหาเบอร์โทรศัพท์ศาล</p>
+                                        <p>• ช่วยค้นหาห้องพิจารณาออนไลน์</p>
+                                        <p>• ช่วยค้นหาประกาศศาล</p>
+                                    </div>
+                                </div>
+                                
+                                <button 
+                                    onclick="openCourtWebsite()" 
+                                    class="bg-purple-600 hover:bg-purple-700 text-white px-8 py-4 rounded-lg text-lg font-medium transition-colors inline-flex items-center space-x-2"
+                                >
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                                    </svg>
+                                    <span>เข้าสู่เว็บไซต์ศาลยุติธรรม</span>
+                                </button>
+                                
+                                <p class="text-sm text-gray-500 mt-3">
+                                    จะเปิดในหน้าต่างใหม่ไปยัง: 
+                                    <a href="https://www.coj.go.th/th/content/category/detail/id/6/iid/121186" target="_blank" class="text-blue-600 hover:text-blue-800 underline">
+                                        coj.go.th
+                                    </a>
+                                </p>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-6 text-sm text-gray-500">
+                            <p>ข้อมูลจาก: 
+                                <a href="https://searchlaw.ocs.go.th" target="_blank" class="text-blue-600 hover:text-blue-800 underline">
+                                    ระบบสืบค้นกฎหมาย สำนักงานคณะกรรมการกฤษฎีกา
+                                </a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="efilingView" class="hidden">
+                <div class="bg-white border border-gray-200 rounded-lg overflow-hidden">
+                    <div class="p-6 text-center">
+                        <div class="mb-6">
+                            <h3 class="text-2xl font-semibold text-gray-800 mb-2">ระบบ EFiling ศาลและบังคับคดี</h3>
+                            <p class="text-gray-600 mb-6">ยื่นคำร้อง คำฟ้อง และเอกสารต่างๆ ผ่านระบบออนไลน์</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 max-w-4xl mx-auto">
+                            <div class="bg-gradient-to-br from-blue-50 to-blue-100 p-4 md:p-6 rounded-lg border border-blue-200">
+                                <div class="mb-4">
+                                    <div class="text-3xl md:text-4xl mb-3">⚖️</div>
+                                    <h4 class="text-lg md:text-xl font-semibold text-gray-800 mb-2">EFiling ศาลยุติธรรม</h4>
+                                    <p class="text-gray-600 text-xs md:text-sm mb-4">ยื่นคำร้อง คำฟ้อง และเอกสารต่างๆ ผ่านระบบออนไลน์</p>
+                                </div>
+                                
+                                <button 
+                                    onclick="openEFilingCourt()" 
+                                    class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 md:px-6 md:py-3 rounded-lg font-medium transition-colors inline-flex items-center space-x-2 w-full justify-center text-sm md:text-base"
+                                >
+                                    <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                                    </svg>
+                                    <span>เข้าสู่ระบบ EFiling ศาล</span>
+                                </button>
+                                
+                                <p class="text-xs text-gray-500 mt-3 break-all">
+                                    <a href="https://efiling3.coj.go.th/eFiling/#/login" target="_blank" class="text-blue-600 hover:text-blue-800 underline">
+                                        efiling3.coj.go.th/eFiling
+                                    </a>
+                                </p>
+                            </div>
+
+                            <div class="bg-gradient-to-br from-green-50 to-green-100 p-4 md:p-6 rounded-lg border border-green-200">
+                                <div class="mb-4">
+                                    <div class="text-3xl md:text-4xl mb-3">🏛️</div>
+                                    <h4 class="text-lg md:text-xl font-semibold text-gray-800 mb-2">EFiling บังคับคดี</h4>
+                                    <p class="text-gray-600 text-xs md:text-sm mb-4">ยื่นคำร้องและเอกสารเกี่ยวกับการบังคับคดี</p>
+                                </div>
+                                
+                                <button 
+                                    onclick="openEnforcementEFiling()" 
+                                    class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 md:px-6 md:py-3 rounded-lg font-medium transition-colors inline-flex items-center space-x-2 w-full justify-center text-sm md:text-base"
+                                >
+                                    <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                                    </svg>
+                                    <span>เข้าสู่ระบบ EFiling บังคับคดี</span>
+                                </button>
+                                
+                                <p class="text-xs text-gray-500 mt-3 break-all">
+                                    <a href="https://efiling.led.go.th/index/" target="_blank" class="text-blue-600 hover:text-blue-800 underline">
+                                        efiling.led.go.th
+                                    </a>
+                                </p>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-6 text-sm text-gray-500">
+                            <p>ข้อมูลจาก: 
+                                <a href="https://searchlaw.ocs.go.th" target="_blank" class="text-blue-600 hover:text-blue-800 underline">
+                                    ระบบสืบค้นกฎหมาย สำนักงานคณะกรรมการกฤษฎีกา
+                                </a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="lawCodeView" class="hidden">
+                <div class="bg-white border border-gray-200 rounded-lg overflow-hidden">
+                    <div class="p-6 text-center">
+                        <div class="mb-6">
+                            <h3 class="text-2xl font-semibold text-gray-800 mb-2">ประมวลกฎหมาย</h3>
+                            <p class="text-gray-600 mb-6">เข้าถึงประมวลกฎหมายต่างๆ ของประเทศไทย</p>
+                        </div>
+                        
+                        <div class="mb-8 p-6 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
+                            <div class="mb-4">
+                                <h4 class="text-xl font-semibold text-gray-800 mb-2">🔍 ค้นหากฎหมาย</h4>
+                                <p class="text-gray-600 text-sm mb-4">ค้นหากฎหมาย พระราชบัญญัติ และกฎระเบียบต่างๆ</p>
+                            </div>
+                            
+                            <div class="flex flex-col md:flex-row gap-3 max-w-2xl mx-auto">
+                                <input 
+                                    type="text" 
+                                    id="lawSearchInput" 
+                                    placeholder="ใส่คำค้นหา เช่น แรงงาน, ภาษีอากร, ที่ดิน..." 
+                                    class="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                    onkeypress="if(event.key==='Enter') searchLaw()"
+                                >
+                                <button 
+                                    onclick="searchLaw()" 
+                                    class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors inline-flex items-center justify-center space-x-2 min-w-[120px]"
+                                >
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                                    </svg>
+                                    <span>ค้นหา</span>
+                                </button>
+                            </div>
+                            
+                            <p class="text-xs text-gray-500 mt-3">
+                                จะเปิดในหน้าต่างใหม่ไปยัง: 
+                                <a href="https://searchlaw.ocs.go.th" target="_blank" class="text-blue-600 hover:text-blue-800 underline">
+                                    ระบบสืบค้นกฎหมาย สำนักงานคณะกรรมการกฤษฎีกา
+                                </a>
+                            </p>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 max-w-6xl mx-auto">
+                            <div class="bg-gradient-to-br from-blue-50 to-blue-100 p-4 md:p-6 rounded-lg border border-blue-200">
+                                <div class="mb-4">
+                                    <div class="text-3xl md:text-4xl mb-3">⚖️</div>
+                                    <h4 class="text-lg md:text-xl font-semibold text-gray-800 mb-2">กฎหมายแพ่งและพาณิชย์</h4>
+                                    <p class="text-gray-600 text-xs md:text-sm mb-4">ประมวลกฎหมายแพ่งและพาณิชย์ ฉบับปัจจุบัน</p>
+                                </div>
+                                
+                                <button 
+                                    onclick="openCivilLaw()" 
+                                    class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 md:px-6 md:py-3 rounded-lg font-medium transition-colors inline-flex items-center space-x-2 w-full justify-center text-sm md:text-base"
+                                >
+                                    <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                                    </svg>
+                                    <span>เปิดดูกฎหมายแพ่งและพาณิชย์</span>
+                                </button>
+                            </div>
+
+                            <div class="bg-gradient-to-br from-red-50 to-red-100 p-4 md:p-6 rounded-lg border border-red-200">
+                                <div class="mb-4">
+                                    <div class="text-3xl md:text-4xl mb-3">🏛️</div>
+                                    <h4 class="text-lg md:text-xl font-semibold text-gray-800 mb-2">กฎหมายอาญา</h4>
+                                    <p class="text-gray-600 text-xs md:text-sm mb-4">ประมวลกฎหมายอาญา ฉบับปัจจุบัน</p>
+                                </div>
+                                
+                                <button 
+                                    onclick="openCriminalLaw()" 
+                                    class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 md:px-6 md:py-3 rounded-lg font-medium transition-colors inline-flex items-center space-x-2 w-full justify-center text-sm md:text-base"
+                                >
+                                    <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                                    </svg>
+                                    <span>เปิดดูกฎหมายอาญา</span>
+                                </button>
+                            </div>
+
+                            <div class="bg-gradient-to-br from-green-50 to-green-100 p-4 md:p-6 rounded-lg border border-green-200">
+                                <div class="mb-4">
+                                    <div class="text-3xl md:text-4xl mb-3">📋</div>
+                                    <h4 class="text-lg md:text-xl font-semibold text-gray-800 mb-2">กฎหมายวิธีพิจารณาความแพ่ง</h4>
+                                    <p class="text-gray-600 text-xs md:text-sm mb-4">ประมวลกฎหมายวิธีพิจารณาความแพ่ง ฉบับปัจจุบัน</p>
+                                </div>
+                                
+                                <button 
+                                    onclick="openCivilProcedureLaw()" 
+                                    class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 md:px-6 md:py-3 rounded-lg font-medium transition-colors inline-flex items-center space-x-2 w-full justify-center text-sm md:text-base"
+                                >
+                                    <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                                    </svg>
+                                    <span>เปิดดูกฎหมายวิธีพิจารณาความแพ่ง</span>
+                                </button>
+                            </div>
+
+                            <div class="bg-gradient-to-br from-purple-50 to-purple-100 p-4 md:p-6 rounded-lg border border-purple-200">
+                                <div class="mb-4">
+                                    <div class="text-3xl md:text-4xl mb-3">⚖️</div>
+                                    <h4 class="text-lg md:text-xl font-semibold text-gray-800 mb-2">กฎหมายวิธีพิจารณาความอาญา</h4>
+                                    <p class="text-gray-600 text-xs md:text-sm mb-4">ประมวลกฎหมายวิธีพิจารณาความอาญา ฉบับปัจจุบัน</p>
+                                </div>
+                                
+                                <button 
+                                    onclick="openCriminalProcedureLaw()" 
+                                    class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 md:px-6 md:py-3 rounded-lg font-medium transition-colors inline-flex items-center space-x-2 w-full justify-center text-sm md:text-base"
+                                >
+                                    <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                                    </svg>
+                                    <span>เปิดดูกฎหมายวิธีพิจารณาความอาญา</span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-6 text-sm text-gray-500">
+                            <p>ข้อมูลจาก: 
+                                <a href="https://searchlaw.ocs.go.th" target="_blank" class="text-blue-600 hover:text-blue-800 underline">
+                                    ระบบสืบค้นกฎหมาย สำนักงานคณะกรรมการกฤษฎีกา
+                                </a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="supremeCourtView" class="hidden">
+                <div class="bg-white border border-gray-200 rounded-lg overflow-hidden">
+                    <div class="p-6 text-center">
+                        <div class="mb-6">
+                            <h3 class="text-2xl font-semibold text-gray-800 mb-2">ระบบค้นหาฎีกา</h3>
+                            <p class="text-gray-600 mb-6">ค้นหาคำพิพากษาฎีกาและแนวคำพิพากษาศาลฎีกา</p>
+                        </div>
+                        
+                        <div class="space-y-4">
+                            <button 
+                                onclick="openSupremeCourtSearch()" 
+                                class="bg-purple-600 hover:bg-purple-700 text-white px-8 py-4 rounded-lg text-lg font-medium transition-colors inline-flex items-center space-x-2"
+                            >
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                                </svg>
+                                <span>เข้าสู่ระบบค้นหาฎีกา</span>
+                            </button>
+                            
+                            <p class="text-sm text-gray-500">
+                                จะเปิดในหน้าต่างใหม่ไปยัง: 
+                                <a href="https://deka.supremecourt.or.th/" target="_blank" class="text-blue-600 hover:text-blue-800 underline">
+                                    deka.supremecourt.or.th
+                                </a>
+                            </p>
+                        </div>
+                        
+                        <div class="mt-8 p-6 bg-gradient-to-r from-purple-50 to-indigo-50 rounded-lg border border-purple-200">
+                            <div class="mb-4">
+                                <h4 class="text-xl font-semibold text-gray-800 mb-2">🏛️ ฐานข้อมูลคำพิพากษาฎีกา</h4>
+                                <p class="text-gray-600 text-sm mb-4">ค้นหาคำพิพากษาและแนวคำพิพากษาของศาลฎีกา</p>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-700">
+                                <div class="bg-white p-4 rounded-lg">
+                                    <div class="font-medium mb-2">📋 ประเภทการค้นหา</div>
+                                    <ul class="space-y-1 text-xs">
+                                        <li>• คำพิพากษาฎีกา</li>
+                                        <li>• แนวคำพิพากษา</li>
+                                        <li>• คำสั่งศาลฎีกา</li>
+                                        <li>• มติที่ประชุมใหญ่</li>
+                                    </ul>
+                                </div>
+                                
+                                <div class="bg-white p-4 rounded-lg">
+                                    <div class="font-medium mb-2">🔍 วิธีการค้นหา</div>
+                                    <ul class="space-y-1 text-xs">
+                                        <li>• ค้นหาด้วยคำสำคัญ</li>
+                                        <li>• ค้นหาด้วยหมายเลขคดี</li>
+                                        <li>• ค้นหาตามประเภทคดี</li>
+                                        <li>• ค้นหาตามช่วงวันที่</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-6 text-sm text-gray-500">
+                            <p>ข้อมูลจาก: 
+                                <a href="https://searchlaw.ocs.go.th" target="_blank" class="text-blue-600 hover:text-blue-800 underline">
+                                    ระบบสืบค้นกฎหมาย สำนักงานคณะกรรมการกฤษฎีกา
+                                </a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="courtFormsView" class="hidden">
+                <div class="bg-white border border-gray-200 rounded-lg overflow-hidden">
+                    <div class="p-6 text-center">
+                        <div class="mb-6">
+                            <h3 class="text-2xl font-semibold text-gray-800 mb-2">แบบฟอร์มศาล</h3>
+                            <p class="text-gray-600 mb-6">ดาวน์โหลดแบบฟอร์มเอกสารทางกฎหมายต่างๆ</p>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 max-w-4xl mx-auto">
+                            <div class="bg-gradient-to-br from-blue-50 to-blue-100 p-4 md:p-6 rounded-lg border border-blue-200">
+                                <div class="mb-4">
+                                    <div class="text-3xl md:text-4xl mb-3">📄</div>
+                                    <h4 class="text-lg md:text-xl font-semibold text-gray-800 mb-2">ฟอร์มคำร้อง</h4>
+                                    <p class="text-gray-600 text-xs md:text-sm mb-4">แบบฟอร์มสำหรับยื่นคำร้องต่างๆ ต่อศาล</p>
+                                </div>
+                                <button onclick="window.open('https://sites.google.com/view/lawpetition', '_blank')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 md:px-6 md:py-3 rounded-lg font-medium transition-colors inline-flex items-center space-x-2 w-full justify-center text-sm md:text-base">
+                                    <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                                    <span>เปิดฟอร์มคำร้อง</span>
+                                </button>
+                            </div>
+
+                            <div class="bg-gradient-to-br from-green-50 to-green-100 p-4 md:p-6 rounded-lg border border-green-200">
+                                <div class="mb-4">
+                                    <div class="text-3xl md:text-4xl mb-3">📝</div>
+                                    <h4 class="text-lg md:text-xl font-semibold text-gray-800 mb-2">ฟอร์มคำให้การ</h4>
+                                    <p class="text-gray-600 text-xs md:text-sm mb-4">แบบฟอร์มสำหรับยื่นคำให้การในคดี</p>
+                                </div>
+                                <button onclick="window.open('https://sites.google.com/view/lawtestimony', '_blank')" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 md:px-6 md:py-3 rounded-lg font-medium transition-colors inline-flex items-center space-x-2 w-full justify-center text-sm md:text-base">
+                                     <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                                    <span>เปิดฟอร์มคำให้การ</span>
+                                </button>
+                            </div>
+
+                            <div class="bg-gradient-to-br from-yellow-50 to-yellow-100 p-4 md:p-6 rounded-lg border border-yellow-200">
+                                <div class="mb-4">
+                                    <div class="text-3xl md:text-4xl mb-3">👥</div>
+                                    <h4 class="text-lg md:text-xl font-semibold text-gray-800 mb-2">ฟอร์มบัญชีพยาน</h4>
+                                    <p class="text-gray-600 text-xs md:text-sm mb-4">แบบฟอร์มสำหรับยื่นบัญชีระบุพยาน</p>
+                                </div>
+                                <button onclick="window.open('https://sites.google.com/view/witness123', '_blank')" class="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 md:px-6 md:py-3 rounded-lg font-medium transition-colors inline-flex items-center space-x-2 w-full justify-center text-sm md:text-base">
+                                     <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                                    <span>เปิดฟอร์มบัญชีพยาน</span>
+                                </button>
+                            </div>
+
+                            <div class="bg-gradient-to-br from-purple-50 to-purple-100 p-4 md:p-6 rounded-lg border border-purple-200">
+                                <div class="mb-4">
+                                    <div class="text-3xl md:text-4xl mb-3">✍️</div>
+                                    <h4 class="text-lg md:text-xl font-semibold text-gray-800 mb-2">ฟอร์มใบแต่งทนาย</h4>
+                                    <p class="text-gray-600 text-xs md:text-sm mb-4">แบบฟอร์มสำหรับแต่งตั้งทนายความ</p>
+                                </div>
+                                <button onclick="window.open('https://sites.google.com/view/lawyer-appointment-letter', '_blank')" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 md:px-6 md:py-3 rounded-lg font-medium transition-colors inline-flex items-center space-x-2 w-full justify-center text-sm md:text-base">
+                                     <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                                    <span>เปิดฟอร์มใบแต่งทนาย</span>
+                                </button>
+                            </div>
+
+                             <div class="bg-gradient-to-br from-orange-50 to-orange-100 p-4 md:p-6 rounded-lg border border-orange-200">
+                                <div class="mb-4">
+                                    <div class="text-3xl md:text-4xl mb-3">🤝</div>
+                                    <h4 class="text-lg md:text-xl font-semibold text-gray-800 mb-2">ฟอร์มสัญญายอม</h4>
+                                    <p class="text-gray-600 text-xs md:text-sm mb-4">แบบฟอร์มสำหรับทำสัญญายอมความ</p>
+                                </div>
+                                <button onclick="window.open('https://sites.google.com/view/lawagreement/', '_blank')" class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 md:px-6 md:py-3 rounded-lg font-medium transition-colors inline-flex items-center space-x-2 w-full justify-center text-sm md:text-base">
+                                     <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                                    <span>เปิดฟอร์มสัญญายอม</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="deliveryFeeView" class="hidden">
+                <div class="bg-white border border-gray-200 rounded-lg overflow-hidden">
+                    <div class="p-6 text-center">
+                        <div class="mb-6">
+                            <h3 class="text-2xl font-semibold text-gray-800 mb-2">ระบบคำนวณค่าใช้จ่ายในการดำเนินคดี</h3>
+                            <p class="text-gray-600 mb-6">คำนวณอัตราค่านำหมายและค่าใช้จ่ายอื่นๆ ที่เกี่ยวข้อง</p>
+                        </div>
+                        <div class="space-y-4">
+                            <button 
+                                onclick="window.open('https://exp.coj.go.th/', '_blank')" 
+                                class="bg-teal-600 hover:bg-teal-700 text-white px-8 py-4 rounded-lg text-lg font-medium transition-colors inline-flex items-center space-x-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-2a2 2 0 00-2-2H9a2 2 0 00-2 2v2m0-10V5a2 2 0 012-2h2a2 2 0 012 2v2m-6 10h6M9 3a2 2 0 00-2 2v14a2 2 0 002 2h6a2 2 0 002-2V5a2 2 0 00-2-2H9z"></path></svg>
+                                <span>เข้าสู่ระบบคำนวณ</span>
+                            </button>
+                            <p class="text-sm text-gray-500">
+                                จะเปิดในหน้าต่างใหม่ไปยัง: 
+                                <a href="https://exp.coj.go.th/" target="_blank" class="text-blue-600 hover:text-blue-800 underline">
+                                    exp.coj.go.th
+                                </a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+    
+    <div id="formModal" class="modal">
+        </div>
+
+    <div id="viewModal" class="modal">
+        </div>
+
+    <div id="deleteModal" class="modal">
+        </div>
+
+    <div id="appointmentModal" class="modal">
+        </div>
+    
+    <div id="speechModal" class="modal">
+        </div>
+    
+    <div id="commandLoadingModal" class="modal">
+        </div>
+    
+    <div id="cameraModal" class="modal">
+         </div>
+
+    <footer class="bg-white border-t py-4 md:py-6 mt-8 md:mt-12 no-print">
+        <div class="container mx-auto px-4 text-center">
+            <p class="text-gray-600 text-sm md:text-base">© 2025 ระบบบันทึกข้อมูลคดี | พัฒนาโดย ทนายนพรัตน์ ชินฉัตร์</p>
+        </div>
+    </footer>
+
+<script>
+    // URL for the Google Apps Script Web App
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzTnCQbq_WD4SKpt9DDc2mgu55BvCyuVz-q0yzAfKlMWmIiFgSqwVjzYk2e0ppx5osFJg/exec';
+    
+    let currentEditId = null;
+    let deleteId = null;
+    let allCases = [];
+    let filteredCases = [];
+    let notifications = []; // <-- ตัวแปรสำหรับเก็บการแจ้งเตือน
+    let currentSearchTerm = '';
+    let isDataLoaded = false;
+    let recognition = null; // Variable for Speech Recognition
+    let isRecognizing = false; // State for speech recognition
+    let cameraStream = null;
+
+    let currentView = 'cases';
+    let currentMonth = new Date().getMonth();
+    let currentYear = new Date().getFullYear();
+
+    // New functions for mobile menu
+    const sideMenu = document.getElementById('sideMenu');
+    const menuOverlay = document.getElementById('menuOverlay');
+
+    function openMenu() {
+        sideMenu.classList.remove('-translate-x-full');
+        menuOverlay.classList.remove('hidden');
+    }
+
+    function closeMenu() {
+        sideMenu.classList.add('-translate-x-full');
+        menuOverlay.classList.add('hidden');
+    }
+
+    // --- ฟังก์ชันใหม่: สำหรับการแจ้งเตือน ---
+    function toggleNotifications() {
+        const dropdown = document.getElementById('notificationDropdown');
+        dropdown.classList.toggle('hidden');
+    }
+
+    function generateNotifications() {
+        notifications = []; // ล้างค่าเก่าทิ้งทุกครั้งที่โหลดใหม่
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const threeDaysFromNow = new Date(today);
+        threeDaysFromNow.setDate(today.getDate() + 3);
+
+        allCases.forEach(caseData => {
+            const nextAppt = findNextAppointment(caseData);
+            if (nextAppt) {
+                const apptDate = new Date(nextAppt.date); // Clone date object to avoid mutation
+                apptDate.setHours(0, 0, 0, 0);
+
+                // แจ้งเตือนสำหรับนัดหมายในอีก 3 วันข้างหน้า
+                if (apptDate >= today && apptDate <= threeDaysFromNow) {
+                    const diffDays = Math.ceil((apptDate - today) / (1000 * 60 * 60 * 24));
+                    let message = '';
+                    if (diffDays === 0) {
+                        message = `<b>วันนี้</b> มีนัดคดี ${caseData.blackCaseNumber || ''} (${caseData.defendant || ''})`;
+                    } else if (diffDays === 1) {
+                        message = `<b>พรุ่งนี้</b> มีนัดคดี ${caseData.blackCaseNumber || ''} (${caseData.defendant || ''})`;
+                    } else {
+                        message = `ในอีก <b>${diffDays} วัน</b> มีนัดคดี ${caseData.blackCaseNumber || ''} (${caseData.defendant || ''})`;
+                    }
+                    
+                    notifications.push({
+                        message: message,
+                        caseId: caseData.id,
+                        purpose: nextAppt.purpose,
+                        time: nextAppt.time,
+                        date: apptDate // Add date for sorting
+                    });
+                }
+            }
+        });
+
+        // เรียงการแจ้งเตือนตามวัน (ใกล้สุดไปไกลสุด)
+        notifications.sort((a, b) => a.date - b.date);
+        renderNotifications();
+    }
+    
+    function renderNotifications() {
+        const countEl = document.getElementById('notificationCount');
+        const listEl = document.getElementById('notificationList');
+
+        if (notifications.length > 0) {
+            countEl.textContent = notifications.length;
+            countEl.classList.remove('hidden');
+            listEl.innerHTML = notifications.map(notif => `
+                <a href="#" onclick="viewCaseFromNotif(event, '${notif.caseId}')" class="block p-3 hover:bg-gray-100 rounded-md border-b last:border-b-0">
+                    <p class="text-sm text-gray-800">${notif.message}</p>
+                    <p class="text-xs text-gray-500 mt-1">${notif.purpose} - ${notif.time || 'ไม่ระบุเวลา'}</p>
+                </a>
+            `).join('');
+        } else {
+            countEl.classList.add('hidden');
+            countEl.textContent = '0';
+            listEl.innerHTML = '<p class="text-gray-500 text-center py-4">ไม่มีการแจ้งเตือนใหม่</p>';
+        }
+    }
+
+    function viewCaseFromNotif(event, caseId) {
+        event.preventDefault();
+        toggleNotifications(); // ปิด dropdown
+        viewCase(event, caseId); // เรียกใช้ฟังก์ชันเดิม
+    }
+    // --- จบฟังก์ชันส่วนแจ้งเตือน ---
+    
+    // --- โค้ดส่วนอื่นๆ ของคุณ (ไม่ต้องแก้ไข) ---
+    // ...
+    async function loadCases() {
+        showLoadingState();
+        try {
+            const response = await fetch(`${SCRIPT_URL}?action=read`);
+            if (!response.ok) {
+                throw new Error(`Network response was not ok: ${response.statusText}`);
+            }
+            const result = await response.json();
+
+            if (result.success) {
+                isDataLoaded = true;
+                allCases = result.data || [];
+                filteredCases = allCases;
+                updateStatusSummary();
+                displayCases(filteredCases);
+                generateNotifications(); // <-- **เรียกใช้ฟังก์ชันสร้างแจ้งเตือน**
+            } else {
+                throw new Error(result.message || 'เกิดข้อผิดพลาดในการโหลดข้อมูล');
+            }
+        } catch (error) {
+            isDataLoaded = false;
+            console.error('Error loading cases:', error);
+            hideLoadingState();
+            const casesList = document.getElementById('casesList');
+            casesList.innerHTML = `<div class="text-center py-8 text-red-600 bg-red-50 p-4 rounded-lg">...</div>`;
+            casesList.classList.remove('hidden');
+        }
+    }
+
+    function renderCases() {
+        const casesList = document.getElementById('casesList');
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const tomorrow = new Date(today);
+        tomorrow.setDate(tomorrow.getDate() + 1);
+
+        casesList.innerHTML = filteredCases.map(caseData => {
+            const nextAppt = findNextAppointment(caseData);
+            let alertBadge = ''; // <-- ตัวแปรสำหรับเก็บป้ายแจ้งเตือน
+
+            // --- ส่วนที่เพิ่มเข้ามาสำหรับ "ป้ายกำกับ" (แนวทางที่ 1) ---
+            if (nextAppt) {
+                const apptDate = new Date(nextAppt.date); // Clone date object
+                apptDate.setHours(0, 0, 0, 0);
+
+                if (apptDate.getTime() === today.getTime()) {
+                    alertBadge = `<span class="ml-2 text-xs font-bold px-2 py-1 rounded bg-red-500 text-white animate-pulse">นัดวันนี้</span>`;
+                } else if (apptDate.getTime() === tomorrow.getTime()) {
+                    alertBadge = `<span class="ml-2 text-xs font-bold px-2 py-1 rounded bg-yellow-500 text-white">นัดพรุ่งนี้</span>`;
+                }
+            }
+            // --- จบส่วนที่เพิ่มเข้ามา ---
+            
+            const nextApptHtml = nextAppt
+                ? `<p class="text-xs md:text-sm text-blue-600 font-semibold mt-2 break-words">
+                      <span class="font-medium">นัดต่อไป:</span> ${formatDateToThai(nextAppt.date)} ${nextAppt.purpose}
+                   </p>`
+                : '';
+
+            return `
+            <div class="border border-gray-200 rounded-lg p-3 md:p-4 hover:shadow-lg transition-shadow bg-white">
+                <div class="flex flex-col lg:flex-row lg:justify-between lg:items-start space-y-3 lg:space-y-0">
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center flex-wrap mb-2">
+                            <h3 class="font-semibold text-base md:text-lg text-gray-800 break-words mr-3">
+                                ${caseData.blackCaseNumber ? highlightSearchTerm('เลขคดีดำ ' + caseData.blackCaseNumber, currentSearchTerm) : 'ไม่ระบุ'}${caseData.redCaseNumber ? '<br class="sm:hidden">' + highlightSearchTerm(' | เลขคดีแดง ' + caseData.redCaseNumber, currentSearchTerm) : ''}
+                            </h3>
+                            ${caseData.caseStatus ? `<span class="text-xs font-medium px-2.5 py-0.5 rounded ${getStatusColor(caseData.caseStatus)}">${caseData.caseStatus}</span>` : ''}
+                            ${alertBadge} </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-1 md:gap-2 text-xs md:text-sm text-gray-600">
+                            <p class="truncate"><span class="font-medium">ศาล:</span> ${caseData.courtName ? highlightSearchTerm(caseData.courtName, currentSearchTerm) : 'ไม่ระบุ'}</p>
+                            <p class="truncate"><span class="font-medium">ประเภท:</span> ${caseData.caseType ? highlightSearchTerm(caseData.caseType, currentSearchTerm) : 'ไม่ระบุ'}</p>
+                            <p class="truncate"><span class="font-medium">โจทก์:</span> ${caseData.plaintiff ? highlightSearchTerm(caseData.plaintiff, currentSearchTerm) : 'ไม่ระบุ'}</p>
+                            <p class="truncate"><span class="font-medium">จำเลย:</span> ${caseData.defendant ? highlightSearchTerm(caseData.defendant, currentSearchTerm) : 'ไม่ระบุ'}</p>
+                        </div>
+                        ${caseData.subject ? `<p class="text-xs md:text-sm text-gray-600 mt-2 break-words"><span class="font-medium">เรื่อง:</span> ${highlightSearchTerm(caseData.subject, currentSearchTerm)}</p>` : ''}
+                        ${nextApptHtml}
+                        ${caseData.lawyer ? `<p class="text-xs md:text-sm text-gray-600 mt-2 break-words"><span class="font-medium">ทนายความผู้รับผิดชอบ:</span> ${highlightSearchTerm(caseData.lawyer, currentSearchTerm)}</p>` : ''}
+                    </div>
+                    <div class="flex flex-row lg:flex-col space-x-2 lg:space-x-0 lg:space-y-2 lg:ml-4 flex-shrink-0">
+                        <button onclick="viewCase(event, '${caseData.id}')" class="bg-green-100 hover:bg-green-200 text-green-800 px-2 py-1 md:px-3 md:py-1 rounded text-xs md:text-sm transition-colors flex-1 lg:flex-none">
+                            ดู
+                        </button>
+                        <button onclick="editCase(event, '${caseData.id}')" class="bg-yellow-100 hover:bg-yellow-200 text-yellow-800 px-2 py-1 md:px-3 md:py-1 rounded text-xs md:text-sm transition-colors flex-1 lg:flex-none">
+                            แก้ไข
+                        </button>
+                        <button onclick="showDeleteModal('${caseData.id}')" class="bg-red-100 hover:bg-red-200 text-red-800 px-2 py-1 md:px-3 md:py-1 rounded text-xs md:text-sm transition-colors flex-1 lg:flex-none">
+                            ลบ
+                        </button>
+                    </div>
+                </div>
+            </div>
+            `;
+        }).join('');
+    }
+    
+    // --- โค้ดส่วนอื่นๆ ทั้งหมดของคุณ (ไม่ต้องแก้ไข) ---
+    // (ฟังก์ชันที่เหลือทั้งหมดของคุณจะอยู่ต่อจากนี้)
+    // ...
+</script>
+</body>
+</html>
